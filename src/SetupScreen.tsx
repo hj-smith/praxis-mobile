@@ -20,14 +20,14 @@ export default function SetupScreen({ initial, onDone, onCancel }: Props) {
 
   async function connect() {
     const url = normalizeServer(server);
-    if (!url) { setNote('先填知行网页版的地址'); return; }
+    if (!url) { setNote('先填 Praxis 网页版的地址'); return; }
     setBusy(true);
     setNote('');
     const probe = await probeServer(url);
     if (!probe.ok) { setBusy(false); setNote('连不上：' + probe.detail); return; }
     const r = await applyReminder(remind, hour, minute);
     setBusy(false);
-    if (r === 'denied') setNote('没有通知权限，复习提醒没开。可以在 iPhone 设置 → 知行 → 通知 里打开。');
+    if (r === 'denied') setNote('没有通知权限，复习提醒没开。可以在 iPhone 设置 → Praxis → 通知 里打开。');
     onDone({ server: url, remind: r === 'on', remindHour: hour, remindMinute: minute, keepAwake });
   }
 
@@ -35,10 +35,10 @@ export default function SetupScreen({ initial, onDone, onCancel }: Props) {
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        <Text style={s.title}>知行</Text>
-        <Text style={s.sub}>讲课、练习、复习，都在电脑上的知行里；这里是它的手机入口。</Text>
+        <Text style={s.title}>Praxis</Text>
+        <Text style={s.sub}>讲课、练习、复习，都在电脑上的 Praxis 里；这里是它的手机入口。</Text>
 
-        <Text style={s.label}>知行网页版地址</Text>
+        <Text style={s.label}>Praxis 网页版地址</Text>
         <TextInput
           style={s.input}
           value={server}
@@ -83,7 +83,7 @@ export default function SetupScreen({ initial, onDone, onCancel }: Props) {
         {onCancel && (
           <Pressable style={s.link} onPress={onCancel}><Text style={s.linkText}>返回</Text></Pressable>
         )}
-        <Text style={s.version}>知行 {Constants.expoConfig?.version ?? ''} · 基于开源项目 LearnHarness（AGPL-3.0）</Text>
+        <Text style={s.version}>Praxis {Constants.expoConfig?.version ?? ''} · 基于开源项目 LearnHarness（AGPL-3.0）</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -103,7 +103,7 @@ function Stepper({ p, value, onMinus, onPlus }: { p: Palette; value: string; onM
 const styles = (p: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: p.bg },
   body: { padding: 24, paddingTop: 72, gap: 10 },
-  title: { fontSize: 40, fontWeight: '700', color: p.ink, letterSpacing: 4 },
+  title: { fontSize: 40, fontWeight: '700', color: p.ink, letterSpacing: 1 },
   sub: { fontSize: 15, lineHeight: 22, color: p.muted, marginBottom: 18 },
   label: { fontSize: 14, fontWeight: '600', color: p.ink, marginTop: 6 },
   input: { borderWidth: 1, borderColor: p.line, backgroundColor: p.card, color: p.ink, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },

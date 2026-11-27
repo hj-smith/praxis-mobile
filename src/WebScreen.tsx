@@ -11,7 +11,7 @@ const WebView = RNWebView as unknown as React.ComponentClass<WebViewProps> & (ne
 
 type Props = { server: string; openPath: string | null; onOpenedPath: () => void; onSettings: () => void };
 
-// 知行网页版装在原生外壳里：麦克风、相机/相册（网页里的上传按钮）、下拉刷新、左右滑动前进后退。
+// Praxis 网页版装在原生外壳里：麦克风、相机/相册（网页里的上传按钮）、下拉刷新、左右滑动前进后退。
 // 网页的地址不在 App 里写死，用户在设置页填。
 export default function WebScreen({ server, openPath, onOpenedPath, onSettings }: Props) {
   const p = usePalette();
@@ -27,7 +27,7 @@ export default function WebScreen({ server, openPath, onOpenedPath, onSettings }
     onOpenedPath();
   }, [openPath, server, onOpenedPath]);
 
-  // 别的网站（文献、外部链接）交给 Safari 打开，App 里只留知行自己的页面
+  // 别的网站（文献、外部链接）交给 Safari 打开，App 里只留 Praxis 自己的页面
   function allow(req: WebViewNavigation): boolean {
     let target: URL;
     try { target = new URL(req.url); } catch { return true; }
@@ -38,7 +38,7 @@ export default function WebScreen({ server, openPath, onOpenedPath, onSettings }
   }
 
   // 让网页知道自己在 App 里，以后可以按需调整（例如隐藏"安装到主屏幕"提示）
-  const marker = `window.__ZHIXING_APP__ = { platform: 'ios', version: ${JSON.stringify(Constants.expoConfig?.version ?? '')} }; document.documentElement.classList.add('zhixing-app'); true;`;
+  const marker = `window.__PRAXIS_APP__ = { platform: 'ios', version: ${JSON.stringify(Constants.expoConfig?.version ?? '')} }; document.documentElement.classList.add('praxis-app'); true;`;
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -62,14 +62,14 @@ export default function WebScreen({ server, openPath, onOpenedPath, onSettings }
         onContentProcessDidTerminate={() => web.current?.reload()}
       />
       {/* 左边缘的小把手：打开设置（改地址、提醒、常亮） */}
-      <Pressable style={s.handle} onPress={onSettings} hitSlop={{ top: 16, bottom: 16, left: 0, right: 12 }} accessibilityLabel="知行设置">
+      <Pressable style={s.handle} onPress={onSettings} hitSlop={{ top: 16, bottom: 16, left: 0, right: 12 }} accessibilityLabel="Praxis 设置">
         <View style={s.handleBar} />
       </Pressable>
       {failed !== null && (
         <View style={s.overlay}>
-          <Text style={s.oTitle}>连不上知行</Text>
+          <Text style={s.oTitle}>连不上 Praxis</Text>
           <Text style={s.oText}>{failed}</Text>
-          <Text style={s.oHelp}>看看电脑上的知行有没有开、手机有没有联网（在外面要开 Tailscale 或走分享网关）。</Text>
+          <Text style={s.oHelp}>看看电脑上的 Praxis 有没有开、手机有没有联网（在外面要开 Tailscale 或走分享网关）。</Text>
           <Pressable style={s.oBtn} onPress={() => { setFailed(null); web.current?.reload(); }}><Text style={s.oBtnText}>重试</Text></Pressable>
           <Pressable style={s.oLink} onPress={onSettings}><Text style={s.oLinkText}>改地址</Text></Pressable>
         </View>

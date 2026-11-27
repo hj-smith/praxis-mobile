@@ -18,7 +18,7 @@ export async function applyReminder(on: boolean, hour: number, minute: number): 
   const perm = await Notifications.requestPermissionsAsync();
   if (!perm.granted) return 'denied';
   await Notifications.scheduleNotificationAsync({
-    content: { title: '知行', body: '今天的复习在等你，十分钟就能巩固一遍。', data: { path: REMINDER_PATH } },
+    content: { title: 'Praxis', body: '今天的复习在等你，十分钟就能巩固一遍。', data: { path: REMINDER_PATH } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute },
   });
   return 'on';

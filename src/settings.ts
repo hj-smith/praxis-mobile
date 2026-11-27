@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// 用户在手机上填的东西：知行网页版的地址、复习提醒、屏幕常亮。只存在本机。
+// 用户在手机上填的东西：Praxis 网页版的地址、复习提醒、屏幕常亮。只存在本机。
 export type Settings = {
   server: string;          // 例如 https://example.com/ ；空 = 还没设置
   remind: boolean;         // 每天提醒复习
@@ -10,7 +10,7 @@ export type Settings = {
 };
 
 export const DEFAULTS: Settings = { server: '', remind: false, remindHour: 20, remindMinute: 0, keepAwake: true };
-const KEY = 'zhixing.settings.v1';
+const KEY = 'praxis.settings.v1';
 
 export async function loadSettings(): Promise<Settings> {
   const raw = await AsyncStorage.getItem(KEY);

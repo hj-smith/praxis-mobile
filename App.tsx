@@ -27,8 +27,8 @@ export default function App() {
 
   useEffect(() => {
     if (!settings?.keepAwake) return;
-    activateKeepAwakeAsync('zhixing');
-    return () => { deactivateKeepAwake('zhixing'); };
+    activateKeepAwakeAsync('praxis');
+    return () => { deactivateKeepAwake('praxis'); };
   }, [settings?.keepAwake]);
 
   const onOpenedPath = useCallback(() => setOpenPath(null), []);

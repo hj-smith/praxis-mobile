@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "知行",
-    "slug": "zhixing",
-    "scheme": "zhixing",
+    "name": "Praxis",
+    "slug": "praxis",
+    "scheme": "praxis",
     "version": "0.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -10,7 +10,7 @@
     "backgroundColor": "#f6f7f1",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.hjsmith.zhixing",
+      "bundleIdentifier": "com.hjsmith.praxis",
       "buildNumber": "1",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "口语练习和语音作答要用麦克风录下你说的话。",
@@ -20,18 +20,26 @@
       }
     },
     "android": {
-      "package": "com.hjsmith.zhixing",
+      "package": "com.hjsmith.praxis",
       "adaptiveIcon": {
         "backgroundColor": "#f6f7f1",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "permissions": ["RECORD_AUDIO", "CAMERA"],
+      "permissions": [
+        "RECORD_AUDIO",
+        "CAMERA"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      ["expo-notifications", { "color": "#942392" }]
+      [
+        "expo-notifications",
+        {
+          "color": "#942392"
+        }
+      ]
     ],
     "web": {
       "favicon": "./assets/favicon.png"
