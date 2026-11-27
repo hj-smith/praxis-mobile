@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "知行",
+    "slug": "zhixing",
+    "scheme": "zhixing",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#f6f7f1",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hjsmith.zhixing",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "口语练习和语音作答要用麦克风录下你说的话。",
+        "NSCameraUsageDescription": "拍草图、拍题目作答时要用相机。",
+        "NSPhotoLibraryUsageDescription": "从相册选图片作答或上传资料时要读取照片。",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.hjsmith.zhixing",
+      "adaptiveIcon": {
+        "backgroundColor": "#f6f7f1",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["RECORD_AUDIO", "CAMERA"],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      ["expo-notifications", { "color": "#942392" }]
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

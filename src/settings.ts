@@ -1,0 +1,45 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// 用户在手机上填的东西：知行网页版的地址、复习提醒、屏幕常亮。只存在本机。
+export type Settings = {
+  server: string;          // 例如 https://example.com/ ；空 = 还没设置
+  remind: boolean;         // 每天提醒复习
+  remindHour: number;
+  remindMinute: number;
+  keepAwake: boolean;      // 打开 App 时屏幕不自动熄灭（口语练习、长时间讲课）
+};
+
+export const DEFAULTS: Settings = { server: '', remind: false, remindHour: 20, remindMinute: 0, keepAwake: true };
+const KEY = 'zhixing.settings.v1';
+
+export async function loadSettings(): Promise<Settings> {
+  const raw = await AsyncStorage.getItem(KEY);
+  return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : DEFAULTS;
+}
+
+export async function saveSettings(s: Settings): Promise<void> {
+  await AsyncStorage.setItem(KEY, JSON.stringify(s));
+}
+
+// 用户可能只填了域名或 IP：补上 https://，去掉多余空白
+export function normalizeServer(input: string): string {
+  const t = input.trim();
+  if (!t) return '';
+  const withScheme = /^https?:\/\//i.test(t) ? t : 'https://' + t;
+  return withScheme.endsWith('/') ? withScheme : withScheme + '/';
+}
+
+// 能连上就算通：登录页、跳转也算（分享网关会先要登录），只有网络错误和服务器 5xx 算不通
+export async function probeServer(url: string): Promise<{ ok: boolean; detail: string }> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { method: 'GET', signal: ctrl.signal });
+    return res.status < 500 ? { ok: true, detail: `HTTP ${res.status}` } : { ok: false, detail: `服务器出错（HTTP ${res.status}）` };
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { ok: false, detail: ctrl.signal.aborted ? '8 秒没有回应' : msg };
+  } finally {
+    clearTimeout(timer);
+  }
+}
