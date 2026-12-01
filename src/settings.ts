@@ -21,12 +21,20 @@ export async function saveSettings(s: Settings): Promise<void> {
   await AsyncStorage.setItem(KEY, JSON.stringify(s));
 }
 
-// 用户可能只填了域名或 IP：补上 https://，去掉多余空白
+// 用户可能只填了域名、机器名或 IP。明确写出的协议和路径按输入使用。
 export function normalizeServer(input: string): string {
-  const t = input.trim();
-  if (!t) return '';
-  const withScheme = /^https?:\/\//i.test(t) ? t : 'https://' + t;
-  return withScheme.endsWith('/') ? withScheme : withScheme + '/';
+  const address = input.trim();
+  if (!address || /^[a-z][a-z\d+.-]*:\/\//i.test(address)) return address;
+
+  const authority = address.split(/[/?#]/, 1)[0]!;
+  const bareIpv6 = !authority.startsWith('[') && (authority.match(/:/g)?.length ?? 0) > 1;
+  if (bareIpv6) return `http://[${authority}]${address.slice(authority.length)}`;
+
+  const hostname = authority.split(':', 1)[0]!.replace(/\.$/, '').toLowerCase();
+  const local = authority.startsWith('[') || /:\d+$/.test(authority)
+    || /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)
+    || !hostname.includes('.') || /\.(local|lan|home\.arpa)$/.test(hostname);
+  return `${local ? 'http://' : 'https://'}${address}`;
 }
 
 // 能连上就算通：登录页、跳转也算（分享网关会先要登录），只有网络错误和服务器 5xx 算不通

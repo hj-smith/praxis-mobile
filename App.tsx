@@ -33,15 +33,15 @@ export default function App() {
 
   const onOpenedPath = useCallback(() => setOpenPath(null), []);
 
-  async function done(next: Settings) {
+  async function save(next: Settings) {
     await saveSettings(next);
+    setEditing(true);
     setSettings(next);
-    setEditing(false);
   }
 
   let body;
   if (!settings) body = <View style={{ flex: 1, justifyContent: 'center', backgroundColor: p.bg }}><ActivityIndicator color={p.accent} /></View>;
-  else if (!settings.server || editing) body = <SetupScreen initial={settings} onDone={done} onCancel={settings.server ? () => setEditing(false) : undefined} />;
+  else if (!settings.server || editing) body = <SetupScreen initial={settings} onSave={save} onOpen={() => setEditing(false)} onCancel={settings.server ? () => setEditing(false) : undefined} />;
   else body = <WebScreen server={settings.server} openPath={openPath} onOpenedPath={onOpenedPath} onSettings={() => setEditing(true)} />;
 
   return (

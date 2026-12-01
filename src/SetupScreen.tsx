@@ -5,33 +5,68 @@ import { normalizeServer, probeServer, type Settings } from './settings';
 import { applyReminder } from './reminder';
 import { usePalette, type Palette } from './theme';
 
-type Props = { initial: Settings; onDone: (s: Settings) => void; onCancel?: () => void };
+type Props = {
+  initial: Settings;
+  onSave: (s: Settings) => Promise<void>;
+  onOpen: () => void;
+  onCancel?: () => void;
+};
 
-export default function SetupScreen({ initial, onDone, onCancel }: Props) {
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export default function SetupScreen({ initial, onSave, onOpen, onCancel }: Props) {
   const p = usePalette();
   const s = styles(p);
   const [server, setServer] = useState(initial.server);
   const [remind, setRemind] = useState(initial.remind);
   const [hour, setHour] = useState(initial.remindHour);
-  const [minute, setMinute] = useState(initial.remindMinute);
+  const [minute, setMinute] = useState(pad(initial.remindMinute));
   const [keepAwake, setKeepAwake] = useState(initial.keepAwake);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<Settings | null>(null);
   const [note, setNote] = useState('');
+  const [reminderNote, setReminderNote] = useState('');
 
-  async function connect() {
-    const url = normalizeServer(server);
-    if (!url) { setNote('先填 Praxis 网页版的地址'); return; }
+  async function save() {
+    if (busy) return;
+    const next = {
+      server: normalizeServer(server), remind, remindHour: hour,
+      remindMinute: Math.min(59, Number(minute)), keepAwake,
+    };
     setBusy(true);
     setNote('');
-    const probe = await probeServer(url);
-    if (!probe.ok) { setBusy(false); setNote('连不上：' + probe.detail); return; }
-    const r = await applyReminder(remind, hour, minute);
+    setReminderNote('');
+    try {
+      await onSave(next);
+    } catch (error) {
+      setNote(`保存失败：${error instanceof Error ? error.message : String(error)}`);
+      setBusy(false);
+      return;
+    }
+    setSaved(next);
+    setServer(next.server);
+    setMinute(pad(next.remindMinute));
+    setNote(next.server ? '已保存，正在检查连接…' : '已保存，服务器地址已清空。');
+
+    const checkConnection = async () => {
+      if (!next.server) return;
+      const probe = await probeServer(next.server);
+      setNote(probe.ok ? `已保存，已连上 Praxis（${probe.detail}）` : `已保存，连不上：${probe.detail}`);
+    };
+    const updateReminder = async () => {
+      try {
+        const result = await applyReminder(next.remind, next.remindHour, next.remindMinute);
+        if (result === 'denied') setReminderNote('没有通知权限。可以在 iPhone 设置 → Praxis → 通知 里打开。');
+      } catch (error) {
+        setReminderNote(`复习提醒更新失败：${error instanceof Error ? error.message : String(error)}`);
+      }
+    };
+    await Promise.all([checkConnection(), updateReminder()]);
     setBusy(false);
-    if (r === 'denied') setNote('没有通知权限，复习提醒没开。可以在 iPhone 设置 → Praxis → 通知 里打开。');
-    onDone({ server: url, remind: r === 'on', remindHour: hour, remindMinute: minute, keepAwake });
   }
 
-  const pad = (n: number) => String(n).padStart(2, '0');
+  const unchanged = saved && server === saved.server && remind === saved.remind && hour === saved.remindHour
+    && Number(minute) === saved.remindMinute && keepAwake === saved.keepAwake;
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
@@ -48,8 +83,8 @@ export default function SetupScreen({ initial, onDone, onCancel }: Props) {
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
-          returnKeyType="go"
-          onSubmitEditing={connect}
+          returnKeyType="done"
+          onSubmitEditing={save}
         />
         <Text style={s.help}>在家可以填电脑的 Tailscale 地址，在外面填分享网关的地址。只存在这台手机上。</Text>
 
@@ -63,7 +98,10 @@ export default function SetupScreen({ initial, onDone, onCancel }: Props) {
         {remind && (
           <View style={s.timeRow}>
             <Stepper p={p} value={`${pad(hour)} 时`} onMinus={() => setHour((hour + 23) % 24)} onPlus={() => setHour((hour + 1) % 24)} />
-            <Stepper p={p} value={`${pad(minute)} 分`} onMinus={() => setMinute((minute + 45) % 60)} onPlus={() => setMinute((minute + 15) % 60)} />
+            <Stepper p={p} value={
+              <TextInput value={minute} onChangeText={value => setMinute(value.replace(/[^0-9]/g, ''))}
+                style={s.stepValue} inputMode="numeric" maxLength={2} accessibilityLabel="提醒分钟" />
+            } onMinus={() => setMinute(pad((Number(minute) + 59) % 60))} onPlus={() => setMinute(pad((Number(minute) + 1) % 60))} />
           </View>
         )}
 
@@ -75,26 +113,29 @@ export default function SetupScreen({ initial, onDone, onCancel }: Props) {
           <Switch value={keepAwake} onValueChange={setKeepAwake} trackColor={{ true: p.accent }} />
         </View>
 
-        {note ? <Text style={s.note}>{note}</Text> : null}
+        {note ? <Text style={s.note} accessibilityLiveRegion="polite">{note}</Text> : null}
+        {reminderNote ? <Text style={s.note} accessibilityLiveRegion="polite">{reminderNote}</Text> : null}
 
-        <Pressable style={({ pressed }) => [s.btn, pressed && { opacity: 0.85 }]} onPress={connect} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>{initial.server ? '保存并打开' : '连接'}</Text>}
+        <Pressable style={({ pressed }) => [s.btn, pressed && { opacity: 0.85 }]} onPress={save} disabled={busy}>
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>保存设置</Text>}
         </Pressable>
-        {onCancel && (
+        {unchanged && saved.server && !busy ? (
+          <Pressable style={s.link} onPress={onOpen}><Text style={s.linkText}>进入 Praxis</Text></Pressable>
+        ) : onCancel && !busy ? (
           <Pressable style={s.link} onPress={onCancel}><Text style={s.linkText}>返回</Text></Pressable>
-        )}
+        ) : null}
         <Text style={s.version}>Praxis {Constants.expoConfig?.version ?? ''} · 基于开源项目 LearnHarness（AGPL-3.0）</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-function Stepper({ p, value, onMinus, onPlus }: { p: Palette; value: string; onMinus: () => void; onPlus: () => void }) {
+function Stepper({ p, value, onMinus, onPlus }: { p: Palette; value: React.ReactNode; onMinus: () => void; onPlus: () => void }) {
   const s = styles(p);
   return (
     <View style={s.stepper}>
       <Pressable style={s.stepBtn} onPress={onMinus} hitSlop={8}><Text style={s.stepGlyph}>−</Text></Pressable>
-      <Text style={s.stepValue}>{value}</Text>
+      {typeof value === 'string' ? <Text style={s.stepValue}>{value}</Text> : value}
       <Pressable style={s.stepBtn} onPress={onPlus} hitSlop={8}><Text style={s.stepGlyph}>＋</Text></Pressable>
     </View>
   );
