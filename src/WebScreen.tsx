@@ -63,6 +63,9 @@ export default function WebScreen({ server, openPath, onOpenedPath, onSettings }
         mediaPlaybackRequiresUserAction={false}
         mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         allowsBackForwardNavigationGestures
+        hideKeyboardAccessoryView
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         pullToRefreshEnabled
         allowsLinkPreview={false}
         onShouldStartLoadWithRequest={allow}
